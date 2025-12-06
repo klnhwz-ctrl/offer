@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="white">
+    <title>Offer等待焦虑缓解中心</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            color: #333;
+            line-height: 1.6;
+            padding-bottom: 80px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .container {
+            width: 100%;
+            padding: 15px;
+            position: relative;
+            z-index: 2;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(31, 38, 135, 0.1);
+            backdrop-filter: blur(4px);
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 1.8rem;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1rem;
+        }
+
+        .tabs {
+            display: flex;
+            overflow-x: auto;
+            gap: 8px;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            scrollbar-width: none;
+            position: relative;
+            z-index: 3;
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab-btn {
+            flex: 0 0 auto;
+            padding: 12px 20px;
+            background: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            white-space: nowrap;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .tab-btn.active {
+            background: #3498db;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(31, 38, 135, 0.1);
+            margin-bottom: 15px;
+            min-height: calc(100vh - 200px);
+            position: relative;
+            z-index: 3;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* 优化的呼吸引导样式 */
+        .breath-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 300px;
+        }
+
+        .breath-circle {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: #3498db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            text-align: center;
+            transition: all 4s ease;
+            box-shadow: 0 0 30px rgba(52, 152, 219, 0.3);
+            touch-action: none;
+        }
+
+        .breath-text {
+            margin-top: 25px;
+            font-size: 1.3rem;
+            color: #2c3e50;
+        }
+
+        .breath-controls {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .breath-settings {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .breath-setting-btn {
+            padding: 8px 15px;
+            border: 1px solid #ddd;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .breath-setting-btn.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        .breath-stats {
+            margin-top: 20px;
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        /* 焦虑记录样式 */
+        .journal-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        #anxiety-text {
+            width: 100%;
+            height: 180px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 15px;
+            font-size: 1rem;
+            resize: none;
+            touch-action: manipulation;
+        }
+
+        .mood-rating {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .mood-btn {
+            padding: 10px 18px;
+            border: 1px solid #ddd;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex: 1;
+            min-width: 60px;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .mood-btn.selected {
+            background: #e74c3c;
+            color: white;
+            border-color: #e74c3c;
+        }
+
+        .journal-btn {
+            padding: 12px 24px;
+            background: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            align-self: flex-end;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .entries-list {
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 15px;
+            padding: 10px;
+        }
+
+        .entry-item {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 10px;
+        }
+
+        /* 小游戏样式 */
+        .games-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .game-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .game-card:active {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .game-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #3498db;
+        }
+
+        /* 鼓励语录样式 */
+        .quotes-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 300px;
+            text-align: center;
+        }
+
+        #quote-text {
+            font-size: 1.6rem;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding: 0 15px;
+            line-height: 1.8;
+        }
+
+        #quote-author {
+            font-size: 1.1rem;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+
+        .new-quote-btn {
+            margin-top: 25px;
+            padding: 12px 24px;
+            background: #9b59b6;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        /* 实用工具样式 */
+        .tools-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .tool-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .tool-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .countdown-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        #countdown-time {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 1rem;
+            touch-action: manipulation;
+        }
+
+        .countdown-btn {
+            padding: 12px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            white-space: nowrap;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        #countdown-display {
+            font-size: 2rem;
+            text-align: center;
+            color: #2c3e50;
+            padding: 10px 0;
+        }
+
+        #job-progress {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 1rem;
+            resize: none;
+            margin-top: 10px;
+            touch-action: manipulation;
+        }
+
+        /* 游戏弹窗样式 */
+        .game-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+            touch-action: manipulation;
+        }
+
+        .game-modal.active {
+            display: block;
+        }
+
+        .game-content {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            height: calc(100% - 40px);
+            position: relative;
+            touch-action: manipulation;
+        }
+
+        .close-game {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 1.5rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #666;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .game-title {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        /* 涂鸦游戏样式 */
+        #drawing-canvas {
+            width: 100%;
+            height: calc(100% - 120px);
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background: white;
+            touch-action: none;
+        }
+
+        .drawing-tools {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .color-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .size-btn {
+            padding: 8px 15px;
+            border: 1px solid #ddd;
+            border-radius: 50px;
+            cursor: pointer;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .size-btn.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        .clear-btn {
+            padding: 8px 20px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        /* 拼图游戏样式 */
+        .puzzle-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            width: 100%;
+            max-width: 350px;
+            margin: 0 auto;
+            height: 350px;
+            touch-action: manipulation;
+        }
+
+        .puzzle-piece {
+            background-size: 350px 350px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .puzzle-piece:active {
+            transform: scale(1.02);
+        }
+
+        .puzzle-controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .reset-puzzle {
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        /* 白噪音样式 */
+        .soundboard {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .sound-btn {
+            padding: 20px 10px;
+            background: #f1f5f9;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .sound-btn.active {
+            background: #3498db;
+            color: white;
+        }
+
+        .sound-icon {
+            font-size: 1.8rem;
+        }
+
+        .volume-control {
+            width: 100%;
+            margin-top: 20px;
+            padding: 0 10px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+            touch-action: manipulation;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+        }
+
+        /* 冥想引导样式 */
+        .meditation-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: calc(100% - 80px);
+            text-align: center;
+        }
+
+        .meditation-timer {
+            font-size: 3rem;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+
+        .meditation-text {
+            font-size: 1.3rem;
+            color: #555;
+            margin-bottom: 30px;
+            padding: 0 15px;
+        }
+
+        .meditation-controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        .meditation-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .start-meditation {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .stop-meditation {
+            background: #e74c3c;
+            color: white;
+        }
+
+        /* 新增功能样式 - 香港大学Offer模拟 */
+        .hk-university-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .university-select {
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 15px;
+            font-size: 1rem;
+            width: 100%;
+            background: white;
+            touch-action: manipulation;
+        }
+
+        .email-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            border-left: 5px solid #3498db;
+            transition: all 0.3s ease;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .email-card:active {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .email-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .email-sender {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .email-date {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .email-subject {
+            font-size: 1.1rem;
+            color: #3498db;
+            margin-bottom: 5px;
+        }
+
+        .email-preview {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .email-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1001;
+            padding: 20px;
+            touch-action: manipulation;
+        }
+
+        .email-modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .email-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            touch-action: manipulation;
+        }
+
+        .close-email {
+            text-align: right;
+            margin-bottom: 15px;
+        }
+
+        .close-email-btn {
+            padding: 8px 15px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .email-body {
+            line-height: 1.8;
+        }
+
+        .email-signature {
+            margin-top: 30px;
+            font-style: italic;
+            color: #7f8c8d;
+        }
+
+        /* 新增功能 - 每日小任务 */
+        .daily-tasks-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .task-item {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            touch-action: manipulation;
+        }
+
+        .task-checkbox {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            border: 2px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+            user-select: none;
+            color: transparent;
+        }
+
+        .task-checkbox.checked {
+            background: #2ecc71;
+            border-color: #2ecc71;
+            color: white;
+        }
+
+        .task-content {
+            flex: 1;
+        }
+
+        .task-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .task-desc {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        .task-reward {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f1f8fe;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+        }
+
+        .task-reward.visible {
+            display: block;
+        }
+
+        /* 新增功能 - 焦虑缓解小技巧 */
+        .tips-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .tip-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px 15px;
+            text-align: center;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .tip-card:active {
+            transform: scale(0.98);
+            transition: transform 0.1s ease;
+        }
+
+        .tip-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #3498db;
+        }
+
+        .tip-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .tip-desc {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Offer等待焦虑缓解中心</h1>
+            <p class="subtitle">放松身心，静待佳音</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="breath">呼吸引导</button>
+            <button class="tab-btn" data-tab="journal">焦虑记录</button>
+            <button class="tab-btn" data-tab="games">放松小游戏</button>
+            <button class="tab-btn" data-tab="quotes">鼓励语录</button>
+            <button class="tab-btn" data-tab="tools">实用工具</button>
+            <button class="tab-btn" data-tab="hk-offer">香港Offer模拟</button>
+            <button class="tab-btn" data-tab="daily-tasks">每日小任务</button>
+            <button class="tab-btn" data-tab="anxiety-tips">缓解小技巧</button>
+        </div>
+
+        <!-- 优化的呼吸引导 -->
+        <div class="tab-content active" id="breath">
+            <div class="breath-container">
+                <div class="breath-circle" id="breath-circle">
+                    准备开始
+                </div>
+                <div class="breath-text" id="breath-text">点击开始按钮，跟随引导呼吸</div>
+                <div class="breath-controls">
+                    <button class="tab-btn" id="start-breath">开始呼吸</button>
+                    <button class="tab-btn" id="stop-breath">停止</button>
+                </div>
+                <div class="breath-settings">
+                    <button class="breath-setting-btn active" data-mode="478">4-7-8呼吸法</button>
+                    <button class="breath-setting-btn" data-mode="box">方形呼吸法</button>
+                    <button class="breath-setting-btn" data-mode="relax">放松呼吸法</button>
+                </div>
+                <div class="breath-stats">
+                    <p id="breath-stats-text">今日已完成 0 次呼吸练习</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 焦虑记录 -->
+        <div class="tab-content" id="journal">
+            <div class="journal-container">
+                <h2>焦虑心情记录</h2>
+                <p>把你的焦虑和担忧写下来，释放内心的压力</p>
+                
+                <textarea id="anxiety-text" placeholder="请在这里写下你的感受..."></textarea>
+                
+                <div>
+                    <h3>当前焦虑程度</h3>
+                    <div class="mood-rating">
+                        <button class="mood-btn" data-rating="1">1 (轻微)</button>
+                        <button class="mood-btn" data-rating="2">2</button>
+                        <button class="mood-btn" data-rating="3">3</button>
+                        <button class="mood-btn" data-rating="4">4</button>
+                        <button class="mood-btn" data-rating="5">5 (严重)</button>
+                    </div>
+                </div>
+                
+                <button class="journal-btn" id="save-entry">保存记录</button>
+                
+                <div class="entries-list" id="entries-list">
+                    <div class="entry-item">
+                        <p><strong>暂无记录</strong></p>
+                        <p>写下你的第一条焦虑记录，释放压力吧</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 放松小游戏 -->
+        <div class="tab-content" id="games">
+            <div class="games-container">
+                <div class="game-card" id="game-1">
+                    <div class="game-icon">🎨</div>
+                    <h3>涂鸦放松</h3>
+                    <p>随意涂鸦，释放创造力</p>
+                </div>
+                <div class="game-card" id="game-2">
+                    <div class="game-icon">🧩</div>
+                    <h3>拼图游戏</h3>
+                    <p>专注拼图，转移注意力</p>
+                </div>
+                <div class="game-card" id="game-3">
+                    <div class="game-icon">🎵</div>
+                    <h3>白噪音</h3>
+                    <p>聆听舒缓的自然声音</p>
+                </div>
+                <div class="game-card" id="game-4">
+                    <div class="game-icon">🧘</div>
+                    <h3>正念冥想</h3>
+                    <p>5分钟快速冥想引导</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 鼓励语录 -->
+        <div class="tab-content" id="quotes">
+            <div class="quotes-container">
+                <div id="quote-text">
+                    每一次的等待，都是为了更好的结果
+                </div>
+                <div id="quote-author">— 未知</div>
+                <button class="new-quote-btn" id="new-quote">换一句鼓励</button>
+            </div>
+        </div>
+
+        <!-- 实用工具 -->
+        <div class="tab-content" id="tools">
+            <div class="tools-container">
+                <div class="tool-card">
+                    <h3 class="tool-title">休息倒计时</h3>
+                    <div class="countdown-input">
+                        <input type="number" id="countdown-time" placeholder="输入分钟数" min="1" max="60">
+                        <button class="countdown-btn" id="start-countdown">开始</button>
+                    </div>
+                    <div id="countdown-display">00:00</div>
+                </div>
+                <div class="tool-card">
+                    <h3 class="tool-title">求职进度追踪</h3>
+                    <p>记录投递的公司和面试进展</p>
+                    <textarea id="job-progress" placeholder="例如：
+1. 腾讯 - 一面已过，等待二面
+2. 阿里 - 简历已投递
+3. 字节 - HR沟通中"></textarea>
+                    <button class="journal-btn" style="margin-top:10px;width:100%;" id="save-progress">保存进度</button>
+                </div>
+                <div class="tool-card">
+                    <h3 class="tool-title">放松小贴士</h3>
+                    <ul style="padding-left:20px;line-height:2;">
+                        <li>每天深呼吸练习5分钟</li>
+                        <li>保持规律的作息时间</li>
+                        <li>适当运动，释放压力</li>
+                        <li>和朋友家人倾诉感受</li>
+                        <li>专注当下，不要过度担忧未来</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新增：香港大学Offer模拟 -->
+        <div class="tab-content" id="hk-offer">
+            <div class="hk-university-container">
+                <h2>香港大学Offer模拟</h2>
+                <p>选择一所香港的大学，查看你的专属鼓励Offer</p>
+                
+                <select class="university-select" id="university-select">
+                    <option value="">请选择一所大学</option>
+                    <option value="hku">香港大学 (HKU)</option>
+                    <option value="hkust">香港科技大学 (HKUST)</option>
+                    <option value="cuhk">香港中文大学 (CUHK)</option>
+                    <option value="cityu">香港城市大学 (CityU)</option>
+                    <option value="polyu">香港理工大学 (PolyU)</option>
+                    <option value="lingnan">香港岭南大学 (Lingnan)</option>
+                    <option value="hkuic">香港教育大学 (EdUHK)</option>
+                </select>
+                
+                <div id="email-card-container" style="display:none;">
+                    <div class="email-card" id="offer-email-card">
+                        <div class="email-header">
+                            <span class="email-sender">Admissions Office</span>
+                            <span class="email-date">今天</span>
+                        </div>
+                        <div class="email-subject">恭喜你！录取通知书</div>
+                        <div class="email-preview">亲爱的同学，很高兴地通知你...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新增：每日小任务 -->
+        <div class="tab-content" id="daily-tasks">
+            <div class="daily-tasks-container">
+                <h2>每日小任务</h2>
+                <p>完成简单的小任务，缓解焦虑，提升状态</p>
+                
+                <div class="task-item">
+                    <div class="task-checkbox" data-task="1">✓</div>
+                    <div class="task-content">
+                        <div class="task-title">完成10分钟呼吸练习</div>
+                        <div class="task-desc">专注呼吸，清空思绪</div>
+                    </div>
+                </div>
+                
+                <div class="task-item">
+                    <div class="task-checkbox" data-task="2">✓</div>
+                    <div class="task-content">
+                        <div class="task-title">写下3件感恩的事</div>
+                        <div class="task-desc">培养积极心态，关注美好</div>
+                    </div>
+                </div>
+                
+                <div class="task-item">
+                    <div class="task-checkbox" data-task="3">✓</div>
+                    <div class="task-content">
+                        <div class="task-title">散步15分钟</div>
+                        <div class="task-desc">离开座位，活动身体</div>
+                    </div>
+                </div>
+                
+                <div class="task-item">
+                    <div class="task-checkbox" data-task="4">✓</div>
+                    <div class="task-content">
+                        <div class="task-title">和朋友聊聊天</div>
+                        <div class="task-desc">分享感受，不要独自承受</div>
+                    </div>
+                </div>
+                
+                <div class="task-item">
+                    <div class="task-checkbox" data-task="5">✓</div>
+                    <div class="task-content">
+                        <div class="task-title">做一件喜欢的小事</div>
+                        <div class="task-desc">暂时忘记求职，享受当下</div>
+                    </div>
+                </div>
+                
+                <div class="task-reward" id="task-reward">
+                    <h3>🎉 恭喜你完成今日任务！</h3>
+                    <p style="margin-top:10px;">你已经很棒了！继续保持，Offer一定会来的～</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新增：焦虑缓解小技巧 -->
+        <div class="tab-content" id="anxiety-tips">
+            <h2 style="margin-bottom:20px;">焦虑缓解小技巧</h2>
+            <div class="tips-container">
+                <div class="tip-card">
+                    <div class="tip-icon">🧠</div>
+                    <div class="tip-title">5-4-3-2-1感官法</div>
+                    <div class="tip-desc">说出5个看到的、4个听到的、3个摸到的、2个闻到的、1个尝到的事物</div>
+                </div>
+                
+                <div class="tip-card">
+                    <div class="tip-icon">✍️</div>
+                    <div class="tip-title">情绪书写法</div>
+                    <div class="tip-desc">连续5分钟写下所有担忧，不用管逻辑和语法</div>
+                </div>
+                
+                <div class="tip-card">
+                    <div class="tip-icon">🚶</div>
+                    <div class="tip-title">5分钟快走</div>
+                    <div class="tip-desc">快速行走5分钟，释放压力荷尔蒙</div>
+                </div>
+                
+                <div class="tip-card">
+                    <div class="tip-icon">🗣️</div>
+                    <div class="tip-title">积极自我对话</div>
+                    <div class="tip-desc">用"我可以"、"我能行"代替负面想法</div>
+                </div>
+                
+                <div class="tip-card">
+                    <div class="tip-icon">⏱️</div>
+                    <div class="tip-title">焦虑时间盒</div>
+                    <div class="tip-desc">每天只留15分钟专门焦虑，其余时间专注当下</div>
+                </div>
+                
+                <div class="tip-card">
+                    <div class="tip-icon">💤</div>
+                    <div class="tip-title">478睡眠法</div>
+                    <div class="tip-desc">吸气4秒，屏息7秒，呼气8秒，帮助快速入睡</div>
+                </div>
+                
+                <div class="tip-card">
+                    <div class="tip-icon">🧘</div>
+                    <div class="tip-title">身体扫描冥想</div>
+                    <div class="tip-desc">从头顶到脚尖，逐一放松身体各部位</div>
+                </div>
+                
+                <div class="tip-card">
+                    <div class="tip-icon">🎵</div>
+                    <div class="tip-title">音乐疗愈</div>
+                    <div class="tip-desc">听60-80拍/分钟的音乐，调节心率</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏弹窗 -->
+    <div class="game-modal" id="drawing-modal">
+        <div class="game-content">
+            <button class="close-game" id="close-drawing">×</button>
+            <h2 class="game-title">涂鸦放松</h2>
+            <canvas id="drawing-canvas"></canvas>
+            <div class="drawing-tools">
+                <button class="color-btn" style="background: black;" data-color="black"></button>
+                <button class="color-btn" style="background: red;" data-color="red"></button>
+                <button class="color-btn" style="background: blue;" data-color="blue"></button>
+                <button class="color-btn" style="background: green;" data-color="green"></button>
+                <button class="color-btn" style="background: yellow;" data-color="yellow"></button>
+                <button class="color-btn" style="background: purple;" data-color="purple"></button>
+                <button class="size-btn active" data-size="5">细</button>
+                <button class="size-btn" data-size="10">中</button>
+                <button class="size-btn" data-size="15">粗</button>
+                <button class="clear-btn" id="clear-canvas">清空</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-modal" id="puzzle-modal">
+        <div class="game-content">
+            <button class="close-game" id="close-puzzle">×</button>
+            <h2 class="game-title">拼图放松</h2>
+            <div class="puzzle-container" id="puzzle-container"></div>
+            <div class="puzzle-controls">
+                <button class="reset-puzzle" id="reset-puzzle">重新开始</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-modal" id="sound-modal">
+        <div class="game-content">
+            <button class="close-game" id="close-sound">×</button>
+            <h2 class="game-title">白噪音放松</h2>
+            <div class="soundboard">
+                <button class="sound-btn" id="rain-sound">
+                    <span class="sound-icon">🌧️</span>
+                    <span>雨声</span>
+                </button>
+                <button class="sound-btn" id="forest-sound">
+                    <span class="sound-icon">🌳</span>
+                    <span>森林</span>
+                </button>
+                <button class="sound-btn" id="ocean-sound">
+                    <span class="sound-icon">🌊</span>
+                    <span>海浪</span>
+                </button>
+                <button class="sound-btn" id="fire-sound">
+                    <span class="sound-icon">🔥</span>
+                    <span>篝火</span>
+                </button>
+                <button class="sound-btn" id="birds-sound">
+                    <span class="sound-icon">🐦</span>
+                    <span>鸟鸣</span>
+                </button>
+                <button class="sound-btn" id="coffee-sound">
+                    <span class="sound-icon">☕</span>
+                    <span>咖啡馆</span>
+                </button>
+            </div>
+            <div class="volume-control">
+                <p style="text-align:center;margin-bottom:10px;">音量</p>
+                <input type="range" id="volume-control" min="0" max="1" step="0.1" value="0.5">
+            </div>
+        </div>
+    </div>
+
+    <div class="game-modal" id="meditation-modal">
+        <div class="game-content">
+            <button class="close-game" id="close-meditation">×</button>
+            <h2 class="game-title">正念冥想引导</h2>
+            <div class="meditation-container">
+                <div class="meditation-timer" id="meditation-timer">05:00</div>
+                <div class="meditation-text" id="meditation-text">
+                    准备好开始冥想了吗？点击开始按钮，跟随引导放松身心。
+                </div>
+                <div class="meditation-controls">
+                    <button class="meditation-btn start-meditation" id="start-meditation">开始</button>
+                    <button class="meditation-btn stop-meditation" id="stop-meditation" disabled>停止</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Offer邮件弹窗 -->
+    <div class="email-modal" id="offer-email-modal">
+        <div class="email-content">
+            <div class="close-email">
+                <button class="close-email-btn" id="close-offer-email">关闭</button>
+            </div>
+            <div class="email-body" id="offer-email-body">
+                <!-- 邮件内容会动态生成 -->
+            </div>
+            <div class="email-signature" id="offer-email-signature">
+                招生办公室<br>
+                香港大学
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 解决移动端点击延迟问题
+        document.addEventListener('DOMContentLoaded', function() {
+            // 标签切换
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabBtns.forEach(btn => {
+                // 同时绑定click和touchstart事件
+                btn.addEventListener('click', handleTabClick);
+                btn.addEventListener('touchstart', handleTabClick);
+            });
+
+            function handleTabClick(e) {
+                e.preventDefault();
+                const btn = this;
+                const tabId = btn.getAttribute('data-tab');
+                
+                tabBtns.forEach(b => b.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+                
+                btn.classList.add('active');
+                document.getElementById(tabId).classList.add('active');
+            }
+
+            // 优化的呼吸引导功能
+            let breathInterval;
+            let breathMode = '478'; // 默认478呼吸法
+            let breathSessions = 0;
+            const breathCircle = document.getElementById('breath-circle');
+            const breathText = document.getElementById('breath-text');
+            const startBreathBtn = document.getElementById('start-breath');
+            const stopBreathBtn = document.getElementById('stop-breath');
+            const breathSettingBtns = document.querySelectorAll('.breath-setting-btn');
+            const breathStatsText = document.getElementById('breath-stats-text');
+
+            // 读取已完成的呼吸练习次数
+            if (localStorage.getItem('breathSessions')) {
+                breathSessions = parseInt(localStorage.getItem('breathSessions'));
+                breathStatsText.textContent = `今日已完成 ${breathSessions} 次呼吸练习`;
+            }
+
+            // 呼吸模式切换
+            breathSettingBtns.forEach(btn => {
+                btn.addEventListener('click', handleBreathSetting);
+                btn.addEventListener('touchstart', handleBreathSetting);
+            });
+
+            function handleBreathSetting(e) {
+                e.preventDefault();
+                const btn = this;
+                breathSettingBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                breathMode = btn.getAttribute('data-mode');
+            }
+
+            startBreathBtn.addEventListener('click', startBreathing);
+            startBreathBtn.addEventListener('touchstart', startBreathing);
+            stopBreathBtn.addEventListener('click', stopBreathing);
+            stopBreathBtn.addEventListener('touchstart', stopBreathing);
+
+            function startBreathing(e) {
+                if (e) e.preventDefault();
+                let phase = 0;
+                let phases = [];
+                
+                // 根据不同模式设置呼吸节奏
+                if (breathMode === '478') {
+                    phases = [
+                        { text: '吸气4秒...', scale: 1.2, duration: 4000 },
+                        { text: '屏息7秒...', scale: 1.2, duration: 7000 },
+                        { text: '呼气8秒...', scale: 0.8, duration: 8000 }
+                    ];
+                } else if (breathMode === 'box') {
+                    phases = [
+                        { text: '吸气4秒...', scale: 1.2, duration: 4000 },
+                        { text: '屏息4秒...', scale: 1.2, duration: 4000 },
+                        { text: '呼气4秒...', scale: 0.8, duration: 4000 },
+                        { text: '屏息4秒...', scale: 0.8, duration: 4000 }
+                    ];
+                } else if (breathMode === 'relax') {
+                    phases = [
+                        { text: '吸气5秒...', scale: 1.2, duration: 5000 },
+                        { text: '呼气5秒...', scale: 0.8, duration: 5000 }
+                    ];
+                }
+
+                clearInterval(breathInterval);
+                breathCircle.style.transition = `all ${phases[phase].duration / 1000}s ease`;
+                
+                function nextPhase() {
+                    breathCircle.style.transform = `scale(${phases[phase].scale})`;
+                    breathText.textContent = phases[phase].text;
+                    breathCircle.textContent = phases[phase].text;
+                    
+                    phase = (phase + 1) % phases.length;
+                    
+                    // 设置下一个阶段的过渡时间
+                    breathCircle.style.transition = `all ${phases[phase].duration / 1000}s ease`;
+                }
+
+                nextPhase();
+                breathInterval = setInterval(nextPhase, phases[phase].duration);
+                
+                startBreathBtn.disabled = true;
+            }
+
+            function stopBreathing(e) {
+                if (e) e.preventDefault();
+                clearInterval(breathInterval);
+                breathCircle.style.transform = 'scale(1)';
+                breathText.textContent = '点击开始按钮，跟随引导呼吸';
+                breathCircle.textContent = '准备开始';
+                startBreathBtn.disabled = false;
+                
+                // 记录完成的练习次数
+                breathSessions++;
+                localStorage.setItem('breathSessions', breathSessions);
+                breathStatsText.textContent = `今日已完成 ${breathSessions} 次呼吸练习`;
+                
+                if (breathSessions % 3 === 0) {
+                    alert('太棒了！你已经完成了3次呼吸练习，焦虑是不是减轻了很多？');
+                }
+            }
+
+            // 焦虑记录功能
+            const moodBtns = document.querySelectorAll('.mood-btn');
+            let selectedMood = 1;
+
+            moodBtns.forEach(btn => {
+                btn.addEventListener('click', handleMoodClick);
+                btn.addEventListener('touchstart', handleMoodClick);
+            });
+
+            function handleMoodClick(e) {
+                e.preventDefault();
+                const btn = this;
+                moodBtns.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedMood = btn.getAttribute('data-rating');
+            }
+
+            const saveEntryBtn = document.getElementById('save-entry');
+            const anxietyText = document.getElementById('anxiety-text');
+            const entriesList = document.getElementById('entries-list');
+
+            saveEntryBtn.addEventListener('click', saveEntry);
+            saveEntryBtn.addEventListener('touchstart', saveEntry);
+
+            function saveEntry(e) {
+                if (e) e.preventDefault();
+                if (!anxietyText.value.trim()) return;
+                
+                const now = new Date();
+                const dateStr = now.toLocaleString();
+                const entry = document.createElement('div');
+                entry.className = 'entry-item';
+                entry.innerHTML = `
+                    <p><strong>${dateStr}</strong> | 焦虑程度: ${selectedMood}/5</p>
+                    <p>${anxietyText.value}</p>
+                `;
+                
+                entriesList.innerHTML = '';
+                entriesList.appendChild(entry);
+                
+                anxietyText.value = '';
+                moodBtns.forEach(b => b.classList.remove('selected'));
+                
+                alert('记录已保存！释放压力，你做得很好。');
+            }
+
+            // 鼓励语录功能
+            const quotes = [
+                { text: "每一次的等待，都是为了更好的结果", author: "未知" },
+                { text: "你只管努力，剩下的交给时间", author: "未知" },
+                { text: "一切都是最好的安排", author: "未知" },
+                { text: "耐心不是等待，而是在等待中坚持做正确的事", author: "未知" },
+                { text: "求职是匹配，不是否定", author: "职业规划师" },
+                { text: "此刻的焦虑，都是未来的铺垫", author: "未知" },
+                { text: "你值得更好的机会，只是它还在路上", author: "未知" },
+                { text: "慢一点没关系，只要在前进就好", author: "未知" }
+            ];
+
+            const newQuoteBtn = document.getElementById('new-quote');
+            const quoteText = document.getElementById('quote-text');
+            const quoteAuthor = document.getElementById('quote-author');
+
+            newQuoteBtn.addEventListener('click', changeQuote);
+            newQuoteBtn.addEventListener('touchstart', changeQuote);
+
+            function changeQuote(e) {
+                if (e) e.preventDefault();
+                const randomIndex = Math.floor(Math.random() * quotes.length);
+                quoteText.textContent = quotes[randomIndex].text;
+                quoteAuthor.textContent = `— ${quotes[randomIndex].author}`;
+            }
+
+            // 休息倒计时功能
+            let countdownInterval;
+            const startCountdownBtn = document.getElementById('start-countdown');
+            const countdownTime = document.getElementById('countdown-time');
+            const countdownDisplay = document.getElementById('countdown-display');
+
+            startCountdownBtn.addEventListener('click', startCountdown);
+            startCountdownBtn.addEventListener('touchstart', startCountdown);
+
+            function startCountdown(e) {
+                if (e) e.preventDefault();
+                if (!countdownTime.value || countdownTime.value < 1) return;
+                
+                clearInterval(countdownInterval);
+                
+                let totalSeconds = countdownTime.value * 60;
+                
+                function updateCountdown() {
+                    const minutes = Math.floor(totalSeconds / 60);
+                    const seconds = totalSeconds % 60;
+                    countdownDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    
+                    if (totalSeconds <= 0) {
+                        clearInterval(countdownInterval);
+                        alert('休息时间结束！感觉好一点了吗？');
+                        countdownDisplay.textContent = '00:00';
+                    } else {
+                        totalSeconds--;
+                    }
+                }
+                
+                updateCountdown();
+                countdownInterval = setInterval(updateCountdown, 1000);
+            }
+
+            // 求职进度保存
+            const saveProgressBtn = document.getElementById('save-progress');
+            const jobProgress = document.getElementById('job-progress');
+
+            saveProgressBtn.addEventListener('click', saveProgress);
+            saveProgressBtn.addEventListener('touchstart', saveProgress);
+
+            function saveProgress(e) {
+                if (e) e.preventDefault();
+                localStorage.setItem('jobProgress', jobProgress.value);
+                alert('求职进度已保存！');
+            }
+
+            window.addEventListener('load', () => {
+                const savedProgress = localStorage.getItem('jobProgress');
+                if (savedProgress) {
+                    jobProgress.value = savedProgress;
+                }
+            });
+
+            // 小游戏功能实现
+            // 1. 涂鸦游戏
+            const drawingModal = document.getElementById('drawing-modal');
+            const game1Btn = document.getElementById('game-1');
+            const closeDrawingBtn = document.getElementById('close-drawing');
+            const canvas = document.getElementById('drawing-canvas');
+            const ctx = canvas.getContext('2d');
+            const colorBtns = document.querySelectorAll('.color-btn');
+            const sizeBtns = document.querySelectorAll('.size-btn');
+            const clearCanvasBtn = document.getElementById('clear-canvas');
+
+            let isDrawing = false;
+            let currentColor = 'black';
+            let currentSize = 5;
+            let lastX = 0;
+            let lastY = 0;
+
+            game1Btn.addEventListener('click', openDrawing);
+            game1Btn.addEventListener('touchstart', openDrawing);
+            closeDrawingBtn.addEventListener('click', closeDrawing);
+            closeDrawingBtn.addEventListener('touchstart', closeDrawing);
+            clearCanvasBtn.addEventListener('click', clearCanvas);
+            clearCanvasBtn.addEventListener('touchstart', clearCanvas);
+
+            function openDrawing(e) {
+                if (e) e.preventDefault();
+                drawingModal.classList.add('active');
+                setTimeout(resizeCanvas, 100);
+            }
+
+            function closeDrawing(e) {
+                if (e) e.preventDefault();
+                drawingModal.classList.remove('active');
+            }
+
+            function clearCanvas(e) {
+                if (e) e.preventDefault();
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            function resizeCanvas() {
+                const container = canvas.parentElement;
+                canvas.width = container.clientWidth - 40;
+                canvas.height = container.clientHeight - 180;
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            function startDrawing(e) {
+                e.preventDefault();
+                isDrawing = true;
+                const rect = canvas.getBoundingClientRect();
+                lastX = e.clientX || e.touches[0].clientX;
+                lastY = e.clientY || e.touches[0].clientY;
+                lastX -= rect.left;
+                lastY -= rect.top;
+            }
+
+            function draw(e) {
+                if (!isDrawing) return;
+                e.preventDefault();
+                
+                ctx.strokeStyle = currentColor;
+                ctx.lineWidth = currentSize;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.clientX || e.touches[0].clientX) - rect.left;
+                const y = (e.clientY || e.touches[0].clientY) - rect.top;
+                
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                
+                lastX = x;
+                lastY = y;
+            }
+
+            function stopDrawing() {
+                isDrawing = false;
+            }
+
+            // 绑定涂鸦事件
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+            canvas.addEventListener('touchstart', startDrawing);
+            canvas.addEventListener('touchmove', draw);
+            canvas.addEventListener('touchend', stopDrawing);
+
+            // 颜色选择
+            colorBtns.forEach(btn => {
+                btn.addEventListener('click', selectColor);
+                btn.addEventListener('touchstart', selectColor);
+            });
+
+            function selectColor(e) {
+                if (e) e.preventDefault();
+                currentColor = this.getAttribute('data-color');
+            }
+
+            // 尺寸选择
+            sizeBtns.forEach(btn => {
+                btn.addEventListener('click', selectSize);
+                btn.addEventListener('touchstart', selectSize);
+            });
+
+            function selectSize(e) {
+                if (e) e.preventDefault();
+                sizeBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentSize = parseInt(this.getAttribute('data-size'));
+            }
+
+            // 2. 拼图游戏
+            const puzzleModal = document.getElementById('puzzle-modal');
+            const game2Btn = document.getElementById('game-2');
+            const closePuzzleBtn = document.getElementById('close-puzzle');
+            const puzzleContainer = document.getElementById('puzzle-container');
+            const resetPuzzleBtn = document.getElementById('reset-puzzle');
+
+            const puzzleImage = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAeAB4AAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAeACEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgj/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwD0KKK+fCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/Z';
+        
+            let puzzlePieces = [];
+            let emptyIndex = 8;
+
+            game2Btn.addEventListener('click', openPuzzle);
+            game2Btn.addEventListener('touchstart', openPuzzle);
+            closePuzzleBtn.addEventListener('click', closePuzzle);
+            closePuzzleBtn.addEventListener('touchstart', closePuzzle);
+            resetPuzzleBtn.addEventListener('click', createPuzzle);
+            resetPuzzleBtn.addEventListener('touchstart', createPuzzle);
+
+            function openPuzzle(e) {
+                if (e) e.preventDefault();
+                puzzleModal.classList.add('active');
+                createPuzzle();
+            }
+
+            function closePuzzle(e) {
+                if (e) e.preventDefault();
+                puzzleModal.classList.remove('active');
+            }
+
+            function createPuzzle() {
+                puzzleContainer.innerHTML = '';
+                puzzlePieces = [0,1,2,3,4,5,6,7,8];
+                
+                for (let i = puzzlePieces.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [puzzlePieces[i], puzzlePieces[j]] = [puzzlePieces[j], puzzlePieces[i]];
+                }
+                
+                emptyIndex = puzzlePieces.indexOf(8);
+                
+                puzzlePieces.forEach((piece, index) => {
+                    const pieceElement = document.createElement('div');
+                    pieceElement.className = 'puzzle-piece';
+                    pieceElement.setAttribute('data-index', index);
+                    
+                    if (piece !== 8) {
+                        const row = Math.floor(piece / 3);
+                        const col = piece % 3;
+                        pieceElement.style.backgroundImage = `url(${puzzleImage})`;
+                        pieceElement.style.backgroundPosition = `-${col * 33.33}% -${row * 33.33}%`;
+                    } else {
+                        pieceElement.style.background = '#f1f1f1';
+                    }
+                    
+                    puzzleContainer.appendChild(pieceElement);
+                    
+                    pieceElement.addEventListener('click', () => movePiece(index));
+                    pieceElement.addEventListener('touchstart', () => movePiece(index));
+                });
+            }
+
+            function movePiece(index) {
+                const row = Math.floor(index / 3);
+                const col = index % 3;
+                const emptyRow = Math.floor(emptyIndex / 3);
+                const emptyCol = emptyIndex % 3;
+                
+                if ((Math.abs(row - emptyRow) === 1 && col === emptyCol) || 
+                    (Math.abs(col - emptyCol) === 1 && row === emptyRow)) {
+                    
+                    [puzzlePieces[index], puzzlePieces[emptyIndex]] = [puzzlePieces[emptyIndex], puzzlePieces[index]];
+                    
+                    const pieces = document.querySelectorAll('.puzzle-piece');
+                    const clickedPiece = pieces[index];
+                    const emptyPiece = pieces[emptyIndex];
+                    
+                    const tempBg = clickedPiece.style.backgroundImage;
+                    const tempBgPos = clickedPiece.style.backgroundPosition;
+                    
+                    clickedPiece.style.backgroundImage = emptyPiece.style.backgroundImage;
+                    clickedPiece.style.backgroundPosition = emptyPiece.style.backgroundPosition;
+                    clickedPiece.style.background = '#f1f1f1';
+                    
+                    emptyPiece.style.backgroundImage = tempBg;
+                    emptyPiece.style.backgroundPosition = tempBgPos;
+                    emptyPiece.style.background = '';
+                    
+                    emptyIndex = index;
+                    
+                    checkPuzzleComplete();
+                }
+            }
+
+            function checkPuzzleComplete() {
+                const isComplete = puzzlePieces.every((piece, index) => piece === index);
+                if (isComplete) {
+                    setTimeout(() => {
+                        alert('恭喜你完成拼图！是不是感觉放松多了？');
+                    }, 500);
+                }
+            }
+
+            // 3. 白噪音功能
+            const soundModal = document.getElementById('sound-modal');
+            const game3Btn = document.getElementById('game-3');
+            const closeSoundBtn = document.getElementById('close-sound');
+            const soundButtons = document.querySelectorAll('.sound-btn');
+            const volumeControl = document.getElementById('volume-control');
+
+            const sounds = {
+                rain: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-rain-loop-1246.mp3'),
+                forest: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-forest-stream-ambience-1229.mp3'),
+                ocean: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-sea-waves-ambience-1214.mp3'),
+                fire: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-campfire-crackling-ambience-1237.mp3'),
+                birds: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-forest-birds-ambience-1228.mp3'),
+                coffee: new Audio('https://assets.mixkit.co/sfx/preview/mixkit-coffee-shop-ambience-1357.mp3')
+            };
+
+            Object.values(sounds).forEach(sound => {
+                sound.loop = true;
+                sound.volume = 0.5;
+            });
+
+            game3Btn.addEventListener('click', openSound);
+            game3Btn.addEventListener('touchstart', openSound);
+            closeSoundBtn.addEventListener('click', closeSound);
+            closeSoundBtn.addEventListener('touchstart', closeSound);
+            volumeControl.addEventListener('input', adjustVolume);
+
+            function openSound(e) {
+                if (e) e.preventDefault();
+                soundModal.classList.add('active');
+            }
+
+            function closeSound(e) {
+                if (e) e.preventDefault();
+                Object.values(sounds).forEach(sound => {
+                    sound.pause();
+                });
+                soundButtons.forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                soundModal.classList.remove('active');
+            }
+
+            function adjustVolume() {
+                const volume = parseFloat(volumeControl.value);
+                Object.values(sounds).forEach(sound => {
+                    sound.volume = volume;
+                });
+            }
+
+            // 声音按钮事件
+            soundButtons.forEach(btn => {
+                btn.addEventListener('click', toggleSound);
+                btn.addEventListener('touchstart', toggleSound);
+            });
+
+            function toggleSound(e) {
+                if (e) e.preventDefault();
+                const soundId = this.id.replace('-sound', '');
+                const sound = sounds[soundId];
+                
+                if (this.classList.contains('active')) {
+                    sound.pause();
+                    this.classList.remove('active');
+                } else {
+                    sound.play().catch(err => console.log('Audio play error:', err));
+                    this.classList.add('active');
+                }
+            }
+
+            // 4. 冥想引导功能
+            const meditationModal = document.getElementById('meditation-modal');
+            const game4Btn = document.getElementById('game-4');
+            const closeMeditationBtn = document.getElementById('close-meditation');
+            const startMeditationBtn = document.getElementById('start-meditation');
+            const stopMeditationBtn = document.getElementById('stop-meditation');            const meditationTimer = document.getElementById('meditation-timer');
+            const meditationText = document.getElementById('meditation-text');
+            
+            let meditationInterval;
+            let meditationSeconds = 300; // 5分钟
+            
+            game4Btn.addEventListener('click', openMeditation);
+            game4Btn.addEventListener('touchstart', openMeditation);
+            closeMeditationBtn.addEventListener('click', closeMeditation);
+            closeMeditationBtn.addEventListener('touchstart', closeMeditation);
+            startMeditationBtn.addEventListener('click', startMeditation);
+            startMeditationBtn.addEventListener('touchstart', startMeditation);
+            stopMeditationBtn.addEventListener('click', stopMeditation);
+            stopMeditationBtn.addEventListener('touchstart', stopMeditation);
+            
+            function openMeditation(e) {
+                if (e) e.preventDefault();
+                meditationModal.classList.add('active');
+                resetMeditation();
+            }
+            
+            function closeMeditation(e) {
+                if (e) e.preventDefault();
+                stopMeditation();
+                meditationModal.classList.remove('active');
+            }
+            
+            function resetMeditation() {
+                clearInterval(meditationInterval);
+                meditationSeconds = 300;
+                meditationTimer.textContent = '05:00';
+                meditationText.textContent = '准备好开始冥想了吗？点击开始按钮，跟随引导放松身心。';
+                startMeditationBtn.disabled = false;
+                stopMeditationBtn.disabled = true;
+            }
+            
+            function startMeditation(e) {
+                if (e) e.preventDefault();
+                startMeditationBtn.disabled = true;
+                stopMeditationBtn.disabled = false;
+                
+                const meditationScripts = [
+                    { time: 300, text: "闭上眼睛，感受你的呼吸，慢慢放松..." },
+                    { time: 240, text: "注意到你的身体，从头顶开始，逐渐放松每一个部位..." },
+                    { time: 180, text: "感受空气进入你的鼻腔，填满你的肺部，然后缓缓呼出..." },
+                    { time: 120, text: "放下所有的担忧和焦虑，只专注于此刻的呼吸..." },
+                    { time: 60, text: "你做得很好，继续保持深呼吸，感受内心的平静..." },
+                    { time: 10, text: "冥想即将结束，慢慢回到当下，准备睁开眼睛..." }
+                ];
+                
+                function updateMeditation() {
+                    meditationSeconds--;
+                    
+                    const minutes = Math.floor(meditationSeconds / 60);
+                    const seconds = meditationSeconds % 60;
+                    meditationTimer.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    
+                    // 更新引导文本
+                    for (let script of meditationScripts) {
+                        if (meditationSeconds === script.time) {
+                            meditationText.textContent = script.text;
+                            break;
+                        }
+                    }
+                    
+                    if (meditationSeconds <= 0) {
+                        clearInterval(meditationInterval);
+                        meditationText.textContent = "冥想结束！感觉是不是平静了很多？";
+                        setTimeout(() => {
+                            alert('恭喜你完成5分钟冥想！焦虑和压力是不是减轻了？');
+                            resetMeditation();
+                        }, 1000);
+                    }
+                }
+                
+                updateMeditation();
+                meditationInterval = setInterval(updateMeditation, 1000);
+            }
+            
+            function stopMeditation(e) {
+                if (e) e.preventDefault();
+                resetMeditation();
+            }
+
+            // 香港大学Offer模拟功能
+            const universitySelect = document.getElementById('university-select');
+            const emailCardContainer = document.getElementById('email-card-container');
+            const offerEmailCard = document.getElementById('offer-email-card');
+            const offerEmailModal = document.getElementById('offer-email-modal');
+            const offerEmailBody = document.getElementById('offer-email-body');
+            const offerEmailSignature = document.getElementById('offer-email-signature');
+            const closeOfferEmailBtn = document.getElementById('close-offer-email');
+
+            // 香港大学信息
+            const universities = {
+                hku: {
+                    name: "香港大学",
+                    english: "The University of Hong Kong",
+                    offerText: "亲爱的同学：<br><br>衷心祝贺你获得香港大学的录取资格！<br><br>在竞争激烈的申请季中，你的学术成就、个人特质和发展潜力给招生委员会留下了深刻印象。我们相信，你将成为港大校园中富有活力和创造力的一员。<br><br>求职路上的等待虽然煎熬，但请相信，每一次的等待都是为了更好的相遇。你的优秀无需证明，只是合适的机会需要时间来匹配。<br><br>保持耐心，保持自信，属于你的Offer一定会如约而至！"
+                },
+                hkust: {
+                    name: "香港科技大学",
+                    english: "The Hong Kong University of Science and Technology",
+                    offerText: "亲爱的同学：<br><br>恭喜你被香港科技大学录取！<br><br>作为一所年轻而富有创新精神的学府，我们欣赏你的求知欲和探索精神。招生委员会一致认为，你具备成为科技领域领军人才的潜质。<br><br>等待Offer的过程，就像等待种子发芽，需要耐心和信心。你已经付出了足够的努力，现在只需要静待花开。<br><br>请相信，所有的等待都不会白费，美好的结果正在向你走来！"
+                },
+                cuhk: {
+                    name: "香港中文大学",
+                    english: "The Chinese University of Hong Kong",
+                    offerText: "亲爱的同学：<br><br>衷心祝贺你获得香港中文大学的录取资格！<br><br>作为一所融汇中西的顶尖学府，我们珍视你的多元背景和独立思考能力。招生委员会一致认为，你不仅具备优秀的学术水平，更拥有难能可贵的韧性和毅力。<br><br>等待Offer的过程确实考验人心，但请记住，这只是人生众多等待中的一段。你的价值早已被证明，只是合适的机会需要时间来相遇。<br><br>耐心一点，善待自己，相信属于你的美好终将如期而至！"
+                },
+                cityu: {
+                    name: "香港城市大学",
+                    english: "City University of Hong Kong",
+                    offerText: "亲爱的同学：<br><br>恭喜你被香港城市大学录取！<br><br>在申请过程中，我们看到了你的热情、专注和潜力。城大致力于培养具有全球视野的创新人才，而你正是我们寻找的优秀学子。<br><br>求职路上的等待不是停滞，而是沉淀。这段时间里，你可以重新审视自己的目标，提升自己的技能，为未来的机会做好充分准备。<br><br>不要焦虑，不要急躁，你已经走在了正确的道路上，继续前行，成功就在不远处！"
+                },
+                polyu: {
+                    name: "香港理工大学",
+                    english: "The Hong Kong Polytechnic University",
+                    offerText: "亲爱的同学：<br><br>香港理工大学荣幸地向你发出录取通知书！<br><br>理大以实践创新著称，我们看到了你扎实的专业基础和解决实际问题的能力。相信你能在理大的学习环境中充分发挥自己的优势。<br><br>等待的过程或许让人不安，但这正是磨练心态的好时机。每一次的等待都在为更好的结果做准备，每一次的坚持都不会被辜负。<br><br>保持自信，继续努力，你的付出终将得到回报！"
+                },
+                lingnan: {
+                    name: "香港岭南大学",
+                    english: "Lingnan University",
+                    offerText: "亲爱的同学：<br><br>恭喜你成为岭南大学的一员！<br><br>岭南大学注重全人教育，我们欣赏你的人文素养和社会责任感。相信你能在岭南的校园里收获知识、友谊和成长。<br><br>求职就像播种，需要耐心等待才能收获果实。不要因为暂时看不到结果而灰心，你所做的每一份努力都在为未来埋下种子。<br><br>享受当下，珍惜过程，美好的结果一定会在合适的时间到来！"
+                },
+                hkuic: {
+                    name: "香港教育大学",
+                    english: "The Education University of Hong Kong",
+                    offerText: "亲爱的同学：<br><br>香港教育大学很高兴地通知你，你已成功被录取！<br><br>作为教育领域的专业学府，我们看到了你对教育事业的热情和潜力。相信你能成为一名优秀的教育工作者，影响和帮助更多的人。<br><br>等待Offer的过程也是自我成长的过程，它让你学会耐心、学会坚持、学会相信自己。<br><br>记住，你的价值不在于是否拥有Offer，而在于你本身的能力和品质。保持初心，继续前行，美好的未来在向你招手！"
+                }
+            };
+
+            // 选择大学后显示邮件卡片
+            universitySelect.addEventListener('change', updateEmailCard);
+            universitySelect.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                this.focus();
+            });
+
+            function updateEmailCard() {
+                const selectedUni = universitySelect.value;
+                if (selectedUni) {
+                    emailCardContainer.style.display = 'block';
+                } else {
+                    emailCardContainer.style.display = 'none';
+                }
+            }
+
+            // 点击邮件卡片打开详情
+            offerEmailCard.addEventListener('click', openOfferEmail);
+            offerEmailCard.addEventListener('touchstart', openOfferEmail);
+
+            function openOfferEmail(e) {
+                if (e) e.preventDefault();
+                const selectedUni = universitySelect.value;
+                if (selectedUni) {
+                    const uniInfo = universities[selectedUni];
+                    offerEmailBody.innerHTML = uniInfo.offerText;
+                    offerEmailSignature.innerHTML = `招生办公室<br>${uniInfo.name}<br>${uniInfo.english}`;
+                    offerEmailModal.classList.add('active');
+                }
+            }
+
+            // 关闭邮件弹窗
+            closeOfferEmailBtn.addEventListener('click', closeOfferEmail);
+            closeOfferEmailBtn.addEventListener('touchstart', closeOfferEmail);
+
+            function closeOfferEmail(e) {
+                if (e) e.preventDefault();
+                offerEmailModal.classList.remove('active');
+            }
+
+            // 每日小任务功能
+            const taskCheckboxes = document.querySelectorAll('.task-checkbox');
+            const taskReward = document.getElementById('task-reward');
+            let completedTasks = 0;
+
+            // 任务点击事件
+            taskCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('click', toggleTask);
+                checkbox.addEventListener('touchstart', toggleTask);
+            });
+
+            function toggleTask(e) {
+                if (e) e.preventDefault();
+                const checkbox = this;
+                if (checkbox.classList.contains('checked')) {
+                    checkbox.classList.remove('checked');
+                    completedTasks--;
+                } else {
+                    checkbox.classList.add('checked');
+                    completedTasks++;
+                }
+                
+                // 完成所有任务显示奖励
+                if (completedTasks === 5) {
+                    taskReward.classList.add('visible');
+                } else {
+                    taskReward.classList.remove('visible');
+                }
+            }
+
+            // 焦虑缓解小技巧 - 随机更换技巧顺序
+            const tipCards = document.querySelectorAll('.tip-card');
+            const tipContainer = document.querySelector('.tips-container');
+            
+            // 打乱技巧卡片顺序
+            function shuffleTips() {
+                const tipsArray = Array.from(tipCards);
+                tipsArray.sort(() => Math.random() - 0.5);
+                
+                // 清空容器并重新添加
+                tipContainer.innerHTML = '';
+                tipsArray.forEach(tip => {
+                    tipContainer.appendChild(tip);
+                });
+            }
+
+            // 页面加载时打乱技巧顺序
+            window.addEventListener('load', shuffleTips);
+
+            // 点击技巧卡片显示详情提示
+            tipCards.forEach(card => {
+                card.addEventListener('click', showTipDetails);
+                card.addEventListener('touchstart', showTipDetails);
+            });
+
+            function showTipDetails(e) {
+                if (e) e.preventDefault();
+                const card = this;
+                const tipTitle = card.querySelector('.tip-title').textContent;
+                const tipDesc = card.querySelector('.tip-desc').textContent;
+                alert(`${tipTitle}\n\n${tipDesc}\n\n现在就试试这个方法吧，会让你感觉好很多！`);
+            }
+            
+            // 解决移动端滚动和点击冲突
+            document.addEventListener('touchmove', function(e) {
+                // 阻止默认滚动行为，防止点击延迟
+                if (!e.target.closest('.tabs') && !e.target.closest('select')) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+            
+            // 页面加载完成后的初始化
+            window.addEventListener('load', function() {
+                // 确保所有交互元素都能响应
+                document.querySelectorAll('button, .game-card, .task-checkbox, .tip-card').forEach(el => {
+                    el.style.cursor = 'pointer';
+                    el.style.touchAction = 'manipulation';
+                });
+            });
+        });
+        //xxxx.io/offer
+    </script>
+</body>
+</html>
